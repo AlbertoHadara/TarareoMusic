@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Tarareo Music — Prototipo 0.1</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1d2942;--text:#eef3ff;--muted:#a9b5ce;--accent:#69e0b5;--accent2:#8da7ff;--danger:#ff8b8b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#101a2d);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px 48px}.top{text-align:center;margin:10px 0 24px}.logo{font-size:13px;letter-spacing:.18em;color:var(--accent);font-weight:800}.top h1{font-size:clamp(28px,6vw,44px);margin:8px 0}.top p{color:var(--muted);margin:0}
+.card{background:rgba(21,29,49,.95);border:1px solid #2a3855;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}
+h2{font-size:19px;margin:0 0 14px}p.help{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button,select{border:1px solid #3b4b6c;border-radius:12px;padding:12px 14px;background:var(--panel2);color:var(--text);font:inherit}
+button{cursor:pointer;font-weight:700}button.primary{background:var(--accent);border-color:var(--accent);color:#082019}button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#263653}button.danger{border-color:#74404b;color:#ffc2c2}
+.status{color:var(--muted);font-size:14px;margin-top:12px;min-height:20px}
+.meter{height:10px;background:#293650;border-radius:10px;overflow:hidden;margin:12px 0}.meter span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .08s}
+.note{font-size:30px;font-weight:800;color:var(--accent);text-align:center;min-height:42px}
+canvas{width:100%;height:130px;background:#0d1527;border-radius:12px;display:block}
+label{font-size:13px;color:var(--muted);display:block;margin:0 0 6px}
+select{width:100%}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:10px}
+.footer{font-size:12px;color:#8997b2;text-align:center;margin-top:22px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.card{padding:15px}.row button{min-width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="logo">ESTUDIO MUSICAL CON IA PROPIA · PROTOTIPO 0.1</div>
+<h1>Tarareo Music</h1>
+<p>Tu silbido o tarareo se convierte en una melodía.</p>
+</header>
+
+<section class="card">
+<h2>1. Graba tu idea musical</h2>
+<p class="help">Permite el acceso al micrófono. Silba o tararea una nota cada vez, con pequeñas pausas entre notas. Graba entre 5 y 20 segundos para empezar.</p>
+<div class="row">
+<button class="primary" id="start">● Empezar a grabar</button>
+<button class="danger" id="stop" disabled>■ Terminar grabación</button>
+</div>
+<div class="meter"><span id="level"></span></div>
+<div class="note" id="liveNote">—</div>
+<div class="stats"><span id="recordState">Esperando grabación</span><span id="elapsed">0.0 s</span></div>
+<div class="status" id="message" aria-live="polite">La grabación se procesa en este dispositivo.</div>
+</section>
+
+<section class="card">
+<h2>2. Tu melodía reconocida</h2>
+<canvas id="melody" width="840" height="180"></canvas>
+<div class="stats"><span id="noteCount">0 notas detectadas</span><span id="duration">0.0 segundos</span></div>
+<div class="row" style="margin-top:14px">
+<button id="playOriginal" class="secondary" disabled>▶ Escuchar melodía</button>
+<button id="clear" class="secondary">Borrar y empezar de nuevo</button>
+</div>
+</section>
+
+<section class="card">
+<h2>3. Convierte la melodía en música</h2>
+<div class="grid">
+<div><label for="mode">Tipo de creación</label><select id="mode"><option value="instrumental">Melodía instrumental</option><option value="full">Canción con acompañamiento</option></select></div>
+<div><label for="style">Estilo musical</label><select id="style"><option value="pop">Pop</option><option value="rock">Rock suave</option><option value="ballad">Balada</option><option value="electronic">Electrónica</option><option value="classical">Clásico</option></select></div>
+<div><label for="instrument">Sonido principal</label><select id="instrument"><option value="piano">Piano</option><option value="guitar">Guitarra sintetizada</option><option value="bell">Campanas</option><option value="synth">Sintetizador</option></select></div>
+<div><label for="tempo">Velocidad: <span id="tempoVal">100</span> BPM</label><input id="tempo" type="range" min="60" max="160" value="100" style="width:100%"></div>
+</div>
+<p class="help">El acompañamiento de esta primera versión se crea mediante reglas musicales sencillas. Conserva la secuencia de notas reconocida y añade una armonía básica.</p>
+<div class="row"><button id="generate" class="primary" disabled>♫ Crear composición</button><button id="playSong" class="secondary" disabled>▶ Escuchar composición</button></div>
+<div class="row" style="margin-top:10px"><button id="export" class="secondary" disabled>↓ Exportar audio WAV</button></div>
+<div class="status" id="musicMessage">Primero graba una melodía.</div>
+</section>
+<div class="footer">Prototipo experimental 0.1 · No se envía el audio a ningún servidor.</div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let audioCtx=null, stream=null, source=null, analyser=null, raf=0, recording=false;
+let startedAt=0, lastNoteTime=0, activeMidi=null, noteStart=0, notes=[], samples=[];
+let songEvents=[];
+const A4=440;
+function midiFreq(m){return A4*Math.pow(2,(m-69)/12)}
+function midiName(m){const names=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'];return names[((m%12)+12)%12]+' '+(Math.floor(m/12)-1)}
+function detectPitch(buf,sr){
+ let rms=0; for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/buf.length);
+ if(rms<0.012)return null;
+ let bestLag=-1,best=-1;
+ const minLag=Math.floor(sr/1000),maxLag=Math.min(Math.floor(sr/75),buf.length-2);
+ for(let lag=minLag;lag<=maxLag;lag++){
+  let sum=0;for(let i=0;i<buf.length-lag;i++)sum+=buf[i]*buf[i+lag];
+  const score=sum/(buf.length-lag);
+  if(score>best){best=score;bestLag=lag}
+ }
+ if(bestLag<0)return null;
+ const freq=sr/bestLag;if(freq<75||freq>1000)return null;
+ return {freq,midi:Math.round(69+12*Math.log2(freq/A4)),rms,confidence:best};
+}
+function noteOn(midi,t){
+ if(activeMidi!==null && midi===activeMidi)return;
+ closeNote(t);activeMidi=midi;noteStart=t;lastNoteTime=t;
+}
+function closeNote(t){
+ if(activeMidi!==null && t-noteStart>0.075)notes.push({midi:activeMidi,start:noteStart,end:t});
+ activeMidi=null;
+}
+function draw(){
+ const c=$('melody'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+ ctx.strokeStyle='#293650';ctx.lineWidth=1;
+ for(let y=20;y<c.height;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke()}
+ if(!notes.length)return;
+ const maxT=Math.max(5,...notes.map(n=>n.end)),minM=Math.min(...notes.map(n=>n.midi))-2,maxM=Math.max(...notes.map(n=>n.midi))+2;
+ for(const n of notes){const x=n.start/maxT*c.width,w=Math.max(4,(n.end-n.start)/maxT*c.width-2),y=c.height-12-(n.midi-minM)/(maxM-minM||1)*(c.height-30);
+  ctx.fillStyle='#69e0b5';ctx.beginPath();ctx.roundRect(x,y-7,w,14,5);ctx.fill();}
+}
+function refresh(){
+ $('noteCount').textContent=notes.length+' notas detectadas';
+ $('duration').textContent=(notes.length?Math.max(...notes.map(n=>n.end)).toFixed(1):'0.0')+' segundos';
+ $('playOriginal').disabled=!notes.length;$('generate').disabled=!notes.length;
+ draw();
+}
+async function start(){
+ try{
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  source=audioCtx.createMediaStreamSource(stream);analyser=audioCtx.createAnalyser();analyser.fftSize=4096;source.connect(analyser);
+  recording=true;notes=[];samples=[];activeMidi=null;startedAt=audioCtx.currentTime;lastNoteTime=startedAt;
+  $('start').disabled=true;$('stop').disabled=false;$('recordState').textContent='Grabando…';$('message').textContent='Silba o tararea una melodía con notas diferenciadas.';
+  const buf=new Float32Array(analyser.fftSize);
+  const loop=()=>{
+   if(!recording)return;
+   analyser.getFloatTimeDomainData(buf);
+   const p=detectPitch(buf,audioCtx.sampleRate),t=audioCtx.currentTime-startedAt;
+   let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);
+   $('level').style.width=Math.min(100,rms*500)+'%';$('elapsed').textContent=t.toFixed(1)+' s';
+   if(p && p.confidence>0.02){$('liveNote').textContent=midiName(p.midi);noteOn(p.midi,t);samples.push({t,midi:p.midi})}
+   else { $('liveNote').textContent='…'; if(activeMidi!==null && t-noteStart>0.12)closeNote(t); }
+   raf=requestAnimationFrame(loop);
+  };loop();
+ }catch(e){$('message').textContent='No se pudo acceder al micrófono. Comprueba los permisos y abre esta página mediante HTTPS.';$('recordState').textContent='Micrófono no disponible';$('start').disabled=false;$('stop').disabled=true;}
+}
+function stop(){
+ if(!recording)return;recording=false;cancelAnimationFrame(raf);
+ closeNote(audioCtx.currentTime-startedAt);
+ stream?.getTracks().forEach(t=>t.stop());source?.disconnect();
+ $('start').disabled=false;$('stop').disabled=true;$('recordState').textContent='Grabación terminada';
+ $('message').textContent=notes.length?'Melodía analizada. Escúchala y crea una composición.':'No se detectaron notas claras. Prueba de nuevo en un lugar silencioso.';
+ refresh();
+}
+function createEvents(){
+ const mode=$('mode').value,style=$('style').value,inst=$('instrument').value;
+ const tempo=Number($('tempo').value),beat=60/tempo;
+ const base=notes.map(n=>({midi:n.midi,start:n.start,end:n.end,kind:'lead',inst}));
+ if(mode==='instrumental')return base;
+ const events=[...base];
+ const scale=[0,2,4,5,7,9,11],root=notes[0]?.midi||60;
+ const chordRoots=style==='classical'?[0,5,7,0]:style==='rock'?[0,7,5,0]:[0,5,3,4];
+ const total=Math.max(...notes.map(n=>n.end),0.5);
+ const bars=Math.max(1,Math.ceil(total/(beat*4)));
+ for(let bar=0;bar<bars;bar++){
+  const chord=root+chordRoots[bar%chordRoots.length];
+  const start=bar*beat*4;
+  for(let b=0;b<4;b++){
+   const t=start+b*beat;
+   events.push({midi:chord-12,start:t,end:t+beat*.8,kind:'bass',inst:'synth'});
+   if(style!=='classical' || b%2===0)events.push({midi:chord+([0,4,7][b%3]),start:t,end:t+beat*.72,kind:'chord',inst:'piano'});
+  }
+  if(style==='rock'||style==='pop'||style==='electronic'){
+   for(let b=0;b<4;b++)events.push({midi:36,start:start+b*beat,end:start+b*beat+.08,kind:'kick',inst:'drum'});
+   for(let b=0;b<4;b+=2)events.push({midi:42,start:start+b*beat+beat,end:start+b*beat+beat+.06,kind:'hat',inst:'drum'});
+  }
+ }
+ return events;
+}
+function tone(ctx,midi,dur,when,kind,inst,volume=0.16){
+ if(kind==='kick'){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(110,when);o.frequency.exponentialRampToValueAtTime(42,when+.13);g.gain.setValueAtTime(volume,when);g.gain.exponentialRampToValueAtTime(.001,when+.16);o.connect(g);g.connect(ctx.destination);o.start(when);o.stop(when+.17);return;
+ }
+ if(kind==='hat'){
+  const n=Math.floor(ctx.sampleRate*.06),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=b;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(.07,when);g.gain.exponentialRampToValueAtTime(.001,when+.055);s.connect(f);f.connect(g);g.connect(ctx.destination);s.start(when);return;
+ }
+ const o=ctx.createOscillator(),g=ctx.createGain(),filter=ctx.createBiquadFilter();
+ const freq=midiFreq(midi);o.type=inst==='bell'?'sine':inst==='guitar'?'triangle':inst==='synth'?'sawtooth':'triangle';
+ filter.type='lowpass';filter.frequency.value=inst==='piano'?4500:6500;
+ o.frequency.setValueAtTime(freq,when);
+ const vol=kind==='lead'?volume:kind==='bass'?.10:.055;
+ g.gain.setValueAtTime(.001,when);g.gain.linearRampToValueAtTime(vol,when+.012);g.gain.exponentialRampToValueAtTime(.001,when+Math.max(.09,dur));
+ o.connect(filter);filter.connect(g);g.connect(ctx.destination);o.start(when);o.stop(when+Math.max(.11,dur)+.03);
+}
+async function playEvents(events){
+ const ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+ const origin=ctx.currentTime+.08;
+ events.forEach(e=>tone(ctx,e.midi,Math.max(.08,e.end-e.start),origin+e.start,e.kind,e.inst,e.kind==='lead'?.19:.14));
+ const end=Math.max(...events.map(e=>e.end),0);
+ setTimeout(()=>ctx.close(),(end+1)*1000);
+}
+$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+$('playOriginal').addEventListener('click',()=>playEvents(notes.map(n=>({...n,kind:'lead',inst:'piano'}))));
+$('clear').addEventListener('click',()=>{if(recording)stop();notes=[];songEvents=[];refresh();$('liveNote').textContent='—';$('recordState').textContent='Esperando grabación';$('musicMessage').textContent='Primero graba una melodía.';$('playSong').disabled=true;$('export').disabled=true;});
+$('generate').addEventListener('click',()=>{songEvents=createEvents();$('playSong').disabled=false;$('export').disabled=false;$('musicMessage').textContent='Composición creada. Puedes escucharla o exportarla.';});
+$('playSong').addEventListener('click',()=>playEvents(songEvents));
+$('tempo').addEventListener('input',e=>$('tempoVal').textContent=e.target.value);
+$('export').addEventListener('click',async()=>{
+ if(!songEvents.length)return;
+ const sr=44100,end=Math.max(...songEvents.map(e=>e.end))+1,length=Math.ceil(end*sr),left=new Float32Array(length);
+ function add(freq,start,dur,amp,wave){
+  const a=Math.max(0,Math.floor(start*sr)),b=Math.min(length,Math.floor((start+dur)*sr));
+  for(let i=a;i<b;i++){const t=(i-a)/sr,env=Math.min(1,t/.012)*Math.max(0,1-t/dur);left[i]+=Math.sin(2*Math.PI*freq*t)*amp*env;}
+ }
+ for(const e of songEvents){if(e.kind==='kick'){add(70,e.start,.16,.22,'sine');continue}if(e.kind==='hat')continue;add(midiFreq(e.midi),e.start,Math.max(.08,e.end-e.start),e.kind==='lead'?.22:e.kind==='bass'?.11:.055);}
+ const buffer=new ArrayBuffer(44+length*2),view=new DataView(buffer);
+ const write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
+ write(0,'RIFF');view.setUint32(4,36+length*2,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sr,true);view.setUint32(28,sr*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,length*2,true);
+ for(let i=0;i<length;i++){const x=Math.max(-1,Math.min(1,left[i]));view.setInt16(44+i*2,x<0?x*32768:x*32767,true);}
+ const blob=new Blob([buffer],{type:'audio/wav'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tarareo-music-composicion.wav';a.click();URL.revokeObjectURL(url);
+});
+refresh();
+})();
+</script>
+</body>
+</html>
